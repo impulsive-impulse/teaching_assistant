@@ -145,6 +145,7 @@ Important notebook observation:
 - 2026-05-31: Added a bootstrap local hashing embedding provider to make the first scaffold runnable before ONNX embedding compatibility is validated.
 - 2026-05-31: PyMuPDF install failed on Windows ARM due to source build/toolchain requirements; scaffold parser switched to pure-Python `pypdf` while keeping PyMuPDF as a planned quality upgrade.
 - 2026-05-31: Replaced `uvicorn[standard]` with plain `uvicorn` after `httptools` required C++ build tools on Windows ARM.
+- 2026-05-31: Began code-quality pass to modularize the frontend and add explanatory comments/docstrings across API and RAG service boundaries.
 
 ## Running Log
 
@@ -157,3 +158,4 @@ Important notebook observation:
 - 2026-05-31: Created the first technical syllabus draft covering the planned frontend, backend, RAG, provider, storage, observability, and testing decisions.
 - 2026-05-31: Created initial app scaffold: `apps/api`, `apps/web`, root env/gitignore, and architecture/runbook docs.
 - 2026-05-31: Backend dependency validation exposed PyMuPDF Windows ARM packaging friction; documented and replaced scaffold dependency with `pypdf`.
+- 2026-05-31: Split the initial monolithic React app into focused hooks and pane components, and documented backend services for reviewability.

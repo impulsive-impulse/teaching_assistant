@@ -9,6 +9,7 @@ from app.services.storage import Storage
 
 
 def build_citations(chunks) -> list[Citation]:
+    """Convert retrieved chunks into UI-facing citation cards."""
     citations: list[Citation] = []
     for idx, chunk in enumerate(chunks, start=1):
         citations.append(
@@ -26,6 +27,7 @@ def build_citations(chunks) -> list[Citation]:
 
 
 def format_context(chunks) -> str:
+    """Pack retrieved chunks into the text block given to the answer provider."""
     blocks = []
     for chunk in chunks:
         blocks.append(f"SOURCE: p. {chunk.page_start}\nCHUNK_ID: {chunk.chunk_id}\n{chunk.text}")
@@ -33,6 +35,15 @@ def format_context(chunks) -> str:
 
 
 async def answer_question(storage: Storage, settings: Settings, book_id: str, question: str) -> QuestionResponse:
+    """Run the scaffold RAG pipeline for one question.
+
+    This function is the main deterministic orchestrator:
+    1. load chunks from local storage
+    2. rank chunks with hybrid retrieval
+    3. build citations and context
+    4. call the configured answer provider
+    5. return answer plus a debug trace
+    """
     started = time.perf_counter()
     chunks_started = time.perf_counter()
     rows = storage.get_chunks(book_id)
@@ -67,4 +78,3 @@ async def answer_question(storage: Storage, settings: Settings, book_id: str, qu
         extra={"embedding_provider": HashingEmbeddingProvider.name},
     )
     return QuestionResponse(answer="".join(answer_parts).strip(), citations=citations, trace=trace)
-

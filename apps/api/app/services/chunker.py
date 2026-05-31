@@ -3,10 +3,12 @@ from uuid import uuid4
 
 
 def estimate_tokens(text: str) -> int:
+    """Estimate token count cheaply for context-budget debugging."""
     return max(1, len(re.findall(r"\w+|[^\w\s]", text)) * 3 // 4)
 
 
 def split_text(text: str, target_chars: int, overlap_chars: int) -> list[str]:
+    """Split text into overlapping chunks while preferring paragraph breaks."""
     paragraphs = [p.strip() for p in re.split(r"\n\s*\n", text) if p.strip()]
     chunks: list[str] = []
     current = ""
@@ -30,6 +32,11 @@ def split_text(text: str, target_chars: int, overlap_chars: int) -> list[str]:
 
 
 def build_hierarchical_chunks(book_id: str, pages: list[dict]) -> list[dict]:
+    """Create child chunks linked to page-level parent IDs.
+
+    The first scaffold uses page parents. Later, parent windows can become
+    section/chapter spans while preserving the same `parent_id` concept.
+    """
     chunks: list[dict] = []
 
     for page in pages:
@@ -58,4 +65,3 @@ def build_hierarchical_chunks(book_id: str, pages: list[dict]) -> list[dict]:
             )
 
     return chunks
-

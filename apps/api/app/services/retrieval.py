@@ -9,14 +9,18 @@ from app.services.embeddings import EmbeddingProvider
 
 
 def tokenize(text: str) -> list[str]:
+    """Normalize text for the simple BM25 implementation."""
     return re.findall(r"\w+", text.lower())
 
 
 class HybridRetriever:
+    """Rank chunks by combining vector similarity and BM25 keyword scores."""
+
     def __init__(self, embedding_provider: EmbeddingProvider):
         self.embedding_provider = embedding_provider
 
     def retrieve(self, question: str, rows: list, top_k: int = 6) -> list[RetrievedChunk]:
+        """Return the top chunks for a question with score breakdowns for debugging."""
         if not rows:
             return []
 
@@ -50,6 +54,7 @@ class HybridRetriever:
         return results
 
     def _bm25(self, question: str, texts: list[str]) -> np.ndarray:
+        """Compute BM25 scores locally without introducing another dependency."""
         query_terms = tokenize(question)
         doc_terms = [tokenize(text) for text in texts]
         doc_count = len(doc_terms)
@@ -72,4 +77,3 @@ class HybridRetriever:
                 scores[i] += idf * ((tf * (k1 + 1)) / denom)
 
         return scores
-

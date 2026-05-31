@@ -8,6 +8,12 @@ class ScannedPdfError(RuntimeError):
 
 
 def parse_pdf(path: Path, min_chars_per_page: int = 20) -> list[dict]:
+    """Extract page-level text from a PDF.
+
+    The scaffold uses `pypdf` for Windows ARM installability. The return shape
+    is deliberately parser-agnostic so a future PyMuPDF/layout-aware parser can
+    add richer metadata without changing downstream chunking code.
+    """
     reader = PdfReader(path)
     pages: list[dict] = []
     low_text_pages = 0

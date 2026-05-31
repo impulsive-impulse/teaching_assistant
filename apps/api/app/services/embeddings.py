@@ -5,10 +5,13 @@ import numpy as np
 
 
 class EmbeddingProvider:
+    """Interface for any local/API embedding implementation."""
+
     name = "base"
     dimension = 0
 
     def embed(self, texts: list[str]) -> np.ndarray:
+        """Return one vector per input text."""
         raise NotImplementedError
 
 
@@ -23,6 +26,11 @@ class HashingEmbeddingProvider(EmbeddingProvider):
     dimension = 384
 
     def embed(self, texts: list[str]) -> np.ndarray:
+        """Embed texts with a deterministic hashing trick.
+
+        This is good enough to test retrieval plumbing and exact-term behavior,
+        but it is not a semantic embedding model.
+        """
         matrix = np.zeros((len(texts), self.dimension), dtype=np.float32)
         for row, text in enumerate(texts):
             for token in re.findall(r"\w+", text.lower()):
@@ -34,4 +42,3 @@ class HashingEmbeddingProvider(EmbeddingProvider):
             if norm > 0:
                 matrix[row] /= norm
         return matrix
-

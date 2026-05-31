@@ -54,7 +54,15 @@ CREATE INDEX IF NOT EXISTS idx_chunks_book_id ON chunks(book_id);
 
 
 class Storage:
+    """Small SQLite/filesystem gateway for local-private app data.
+
+    The service intentionally avoids global SQLite connections. Each method opens
+    a short-lived connection so request handlers and background indexing jobs do
+    not accidentally share connection state.
+    """
+
     def __init__(self, data_dir: Path):
+        """Prepare the local data directories and database schema."""
         self.data_dir = data_dir
         self.data_dir.mkdir(parents=True, exist_ok=True)
         self.db_path = self.data_dir / "teaching_assistant.sqlite3"
@@ -67,15 +75,18 @@ class Storage:
         self._init_db()
 
     def connect(self) -> sqlite3.Connection:
+        """Open a SQLite connection that returns rows addressable by column name."""
         conn = sqlite3.connect(self.db_path)
         conn.row_factory = sqlite3.Row
         return conn
 
     def _init_db(self) -> None:
+        """Create tables/indexes if this is the first app run."""
         with self.connect() as conn:
             conn.executescript(SCHEMA)
 
     def create_book(self, book_id: str, title: str, filename: str, pdf_path: Path) -> None:
+        """Insert a newly uploaded book in indexing state."""
         with self.connect() as conn:
             conn.execute(
                 """
@@ -86,10 +97,12 @@ class Storage:
             )
 
     def list_books(self) -> list[sqlite3.Row]:
+        """Return all known books for the left rail."""
         with self.connect() as conn:
             return list(conn.execute("SELECT * FROM books ORDER BY created_at DESC"))
 
     def get_book(self, book_id: str) -> sqlite3.Row | None:
+        """Look up a single book, returning `None` for unknown IDs."""
         with self.connect() as conn:
             return conn.execute("SELECT * FROM books WHERE id = ?", (book_id,)).fetchone()
 
@@ -100,6 +113,7 @@ class Storage:
         page_count: int | None = None,
         chunk_count: int | None = None,
     ) -> None:
+        """Update final/active book status and optional indexing counts."""
         updates = ["status = ?"]
         params: list[object] = [status.value]
         if page_count is not None:
@@ -113,6 +127,7 @@ class Storage:
             conn.execute(f"UPDATE books SET {', '.join(updates)} WHERE id = ?", params)
 
     def create_job(self, job_id: str, book_id: str) -> None:
+        """Create the progress record that the frontend will poll."""
         with self.connect() as conn:
             conn.execute(
                 """
@@ -130,6 +145,7 @@ class Storage:
         progress: float = 0.0,
         error: str = "",
     ) -> None:
+        """Move an indexing job through its observable state machine."""
         with self.connect() as conn:
             conn.execute(
                 """
@@ -141,10 +157,16 @@ class Storage:
             )
 
     def get_job(self, job_id: str) -> sqlite3.Row | None:
+        """Look up an indexing job by ID."""
         with self.connect() as conn:
             return conn.execute("SELECT * FROM jobs WHERE id = ?", (job_id,)).fetchone()
 
     def replace_pages(self, book_id: str, pages: Iterable[dict]) -> None:
+        """Replace extracted pages for a book after parsing.
+
+        This delete-and-insert approach keeps the scaffold simple and gives us an
+        easy re-index path later when parser settings change.
+        """
         with self.connect() as conn:
             conn.execute("DELETE FROM pages WHERE book_id = ?", (book_id,))
             conn.executemany(
@@ -164,6 +186,7 @@ class Storage:
             )
 
     def replace_chunks(self, book_id: str, chunks: Iterable[dict]) -> None:
+        """Replace searchable chunks for a book after chunking."""
         with self.connect() as conn:
             conn.execute("DELETE FROM chunks WHERE book_id = ?", (book_id,))
             conn.executemany(
@@ -188,6 +211,10 @@ class Storage:
             )
 
     def get_chunks(self, book_id: str) -> list[sqlite3.Row]:
+        """Load all chunks for retrieval.
+
+        Exact local retrieval is acceptable for the single-book scaffold. A later
+        ANN/vector-store implementation can keep this method contract stable.
+        """
         with self.connect() as conn:
             return list(conn.execute("SELECT * FROM chunks WHERE book_id = ?", (book_id,)))
-

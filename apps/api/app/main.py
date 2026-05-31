@@ -18,6 +18,12 @@ app = FastAPI(title="Teaching Assistant API")
 
 
 def get_storage(settings: Settings = Depends(get_settings)) -> Storage:
+    """Create a storage gateway for each request.
+
+    The object is lightweight: it mainly stores paths and opens SQLite
+    connections only inside individual methods. Keeping it as a FastAPI
+    dependency makes endpoint code explicit about persistence access.
+    """
     return Storage(settings.app_data_dir)
 
 
@@ -33,6 +39,7 @@ app.add_middleware(
 
 @app.get("/api/health")
 def health(settings: Settings = Depends(get_settings)) -> dict:
+    """Return basic API/provider readiness for the frontend and runbook checks."""
     return {
         "ok": True,
         "app": settings.app_name,
@@ -47,6 +54,12 @@ async def upload_book(
     file: UploadFile = File(...),
     storage: Storage = Depends(get_storage),
 ) -> dict:
+    """Accept a PDF upload and enqueue local indexing work.
+
+    The request returns immediately with both a book ID and an indexing job ID.
+    The frontend polls the job endpoint instead of waiting for parsing/chunking
+    to complete during the upload request.
+    """
     if not file.filename or not file.filename.lower().endswith(".pdf"):
         raise HTTPException(status_code=400, detail="Upload a PDF file.")
 
@@ -66,11 +79,13 @@ async def upload_book(
 
 @app.get("/api/books", response_model=list[BookSummary])
 def list_books(storage: Storage = Depends(get_storage)) -> list[BookSummary]:
+    """List locally persisted books in most-recent-first order."""
     return [BookSummary(**dict(row)) for row in storage.list_books()]
 
 
 @app.get("/api/books/{book_id}", response_model=BookSummary)
 def get_book(book_id: str, storage: Storage = Depends(get_storage)) -> BookSummary:
+    """Return one book record for active-book UI state."""
     row = storage.get_book(book_id)
     if not row:
         raise HTTPException(status_code=404, detail="Book not found.")
@@ -79,6 +94,7 @@ def get_book(book_id: str, storage: Storage = Depends(get_storage)) -> BookSumma
 
 @app.get("/api/jobs/{job_id}", response_model=JobSummary)
 def get_job(job_id: str, storage: Storage = Depends(get_storage)) -> JobSummary:
+    """Return indexing progress for upload/status polling."""
     row = storage.get_job(job_id)
     if not row:
         raise HTTPException(status_code=404, detail="Job not found.")
@@ -92,6 +108,7 @@ async def ask_question(
     settings: Settings = Depends(get_settings),
     storage: Storage = Depends(get_storage),
 ):
+    """Run the blocking question-answer path for easier debugging/tests."""
     book = storage.get_book(book_id)
     if not book:
         raise HTTPException(status_code=404, detail="Book not found.")
@@ -107,6 +124,11 @@ async def stream_question(
     settings: Settings = Depends(get_settings),
     storage: Storage = Depends(get_storage),
 ):
+    """Stream answer events to the UI.
+
+    This scaffold currently calls the blocking RAG path and then emits word
+    deltas. True provider-token streaming is tracked as a follow-up in PLAN.md.
+    """
     book = storage.get_book(book_id)
     if not book:
         raise HTTPException(status_code=404, detail="Book not found.")
@@ -120,4 +142,3 @@ async def stream_question(
         yield f"event: final\ndata: {response.model_dump_json()}\n\n"
 
     return StreamingResponse(events(), media_type="text/event-stream")
-

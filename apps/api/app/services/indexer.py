@@ -7,6 +7,12 @@ from app.services.storage import Storage
 
 
 def index_book(storage: Storage, job_id: str, book_id: str, pdf_path: Path) -> None:
+    """Parse and index one uploaded book.
+
+    This function runs as a FastAPI background task. Each state update is visible
+    through `/api/jobs/{job_id}`, which is how the frontend progress UI stays in
+    sync with backend work.
+    """
     try:
         storage.update_job(job_id, JobState.parsing, "Parsing PDF", 0.1)
         pages = parse_pdf(pdf_path)
@@ -28,4 +34,3 @@ def index_book(storage: Storage, job_id: str, book_id: str, pdf_path: Path) -> N
     except Exception as exc:
         storage.update_book_status(book_id, BookStatus.failed)
         storage.update_job(job_id, JobState.failed, "Indexing failed", 1.0, repr(exc))
-

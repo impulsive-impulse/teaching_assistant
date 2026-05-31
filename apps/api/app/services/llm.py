@@ -7,10 +7,13 @@ from app.models import Citation
 
 
 class LLMProvider:
+    """Interface for online and offline answer generators."""
+
     name = "base"
     model = "unknown"
 
     async def stream_answer(self, question: str, context: str, citations: list[Citation]) -> AsyncIterator[str]:
+        """Yield answer text deltas for a grounded question/context pair."""
         raise NotImplementedError
 
 
@@ -19,6 +22,7 @@ class DevelopmentGroundedProvider(LLMProvider):
     model = "no-api-key"
 
     async def stream_answer(self, question: str, context: str, citations: list[Citation]) -> AsyncIterator[str]:
+        """Yield a clearly labeled non-LLM answer when OpenAI is not configured."""
         pages = ", ".join(sorted({f"p. {c.page_start}" for c in citations})) or "no pages"
         answer = (
             "Development fallback answer: OpenAI is not configured, so this is not an LLM response. "
@@ -40,6 +44,7 @@ class OpenAIResponsesProvider(LLMProvider):
         self.client = AsyncOpenAI(**kwargs)
 
     async def stream_answer(self, question: str, context: str, citations: list[Citation]) -> AsyncIterator[str]:
+        """Stream text deltas from OpenAI's Responses API."""
         prompt = build_prompt(question, context)
         stream = await self.client.responses.create(
             model=self.model,
@@ -52,12 +57,14 @@ class OpenAIResponsesProvider(LLMProvider):
 
 
 def get_llm_provider(settings: Settings) -> LLMProvider:
+    """Choose the active answer provider from local settings."""
     if settings.openai_api_key:
         return OpenAIResponsesProvider(settings)
     return DevelopmentGroundedProvider()
 
 
 def build_prompt(question: str, context: str) -> str:
+    """Build the grounded-answer prompt shared by blocking and streaming paths."""
     return f"""You are a book-grounded assistant.
 Answer the user's question using only the context below.
 
@@ -72,4 +79,3 @@ Rules:
 
 Question: {question}
 Answer:"""
-
