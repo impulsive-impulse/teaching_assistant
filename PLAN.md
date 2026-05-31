@@ -131,6 +131,7 @@ Important notebook observation:
 - 2026-05-31: GitHub connection requested. Local repo has no remote yet; GitHub CLI is not installed in the current shell; local Git author name/email are not configured yet.
 - 2026-05-31: Git author configured locally as `impulse <aman1122singh.as@gmail.com>`.
 - 2026-05-31: GitHub repository selected: `https://github.com/impulsive-impulse/teaching_assistant`.
+- 2026-05-31: Remote `origin` added and local branch renamed to `main`.
 
 ## Running Log
 
@@ -139,3 +140,4 @@ Important notebook observation:
 - 2026-05-31: Created this planning file to preserve decisions across sessions.
 - 2026-05-31: Began GitHub setup. Need user confirmation for Git author identity and GitHub repo details before first commit/push.
 - 2026-05-31: User provided Git identity and GitHub repository URL for initial push.
+- 2026-05-31: Remote already had an initial `README.md`; merged it with local `PLAN.md` history before pushing.
