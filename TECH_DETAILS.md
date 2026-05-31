@@ -131,6 +131,7 @@ REST endpoints handle uploads, book metadata, job status, and blocking debug que
 - Background jobs must not block the web request thread.
 - Long-running indexing needs progress reporting and failure recovery.
 - Python dependency compatibility on Windows ARM must be validated early.
+- Avoid optional native speedups until they are proven compatible. For example, the scaffold uses plain `uvicorn` instead of `uvicorn[standard]` because `httptools` required C++ build tools on this machine.
 
 ### Debugging notes
 
@@ -150,20 +151,23 @@ REST endpoints handle uploads, book metadata, job status, and blocking debug que
 
 ### What it is
 
-PyMuPDF extracts text and layout information from PDFs. The planned parser should operate page by page and prefer block-level extraction so metadata can include page numbers and, when available, block coordinates.
+PyMuPDF extracts text and layout information from PDFs. The planned higher-quality parser should operate page by page and prefer block-level extraction so metadata can include page numbers and, when available, block coordinates.
+
+The first scaffold uses `pypdf` instead because PyMuPDF failed to install on the Windows ARM environment without a local C/C++ build toolchain. This is an implementation constraint, not a quality preference.
 
 For scanned/image-only PDFs, v1 should detect low extracted text and explain that OCR is needed.
 
 ### Why we chose it
 
-- PyMuPDF is fast and widely used for PDF text extraction.
+- PyMuPDF remains the preferred quality target because it is fast and widely used for PDF text extraction.
 - Page/block metadata supports citations and source snippet display.
 - It is a good middle ground between simple text extraction and heavy layout/OCR systems.
+- `pypdf` is currently used to keep the scaffold installable and runnable on Windows ARM.
 - Deferring OCR keeps v1 focused and avoids dependency bloat.
 
 ### Alternatives considered
 
-- **pypdf:** simpler, but weaker for layout/block metadata.
+- **pypdf:** simpler and pure Python, but weaker for layout/block metadata. This is the current scaffold parser.
 - **pdfplumber:** useful for tables and layout inspection, but can be slower.
 - **Unstructured/Docling:** more ambitious layout pipelines, but heavier dependencies and slower setup.
 - **OCR with Tesseract/EasyOCR/PaddleOCR:** needed for scanned books, but much slower and more operationally complex.
@@ -173,6 +177,8 @@ For scanned/image-only PDFs, v1 should detect low extracted text and explain tha
 - PDFs are not uniform; headers, footers, columns, footnotes, and page artifacts can pollute chunks.
 - Some books contain tables, formulas, or code blocks that plain text extraction may damage.
 - Scanned PDFs may produce almost no text unless OCR is added.
+- PyMuPDF may require a compatible wheel or local Visual Studio build tools on Windows ARM.
+- `pypdf` extraction quality may be weaker, especially for complex layouts.
 
 ### Debugging notes
 
@@ -180,6 +186,7 @@ For scanned/image-only PDFs, v1 should detect low extracted text and explain tha
 - Store page-level parse stats: character count, block count, empty pages.
 - Flag suspicious PDFs when many pages have very low text density.
 - Keep raw extracted page text so parsing bugs can be investigated without re-uploading.
+- If citations feel vague or chunks contain broken order, compare `pypdf` output against a layout-aware parser.
 
 ### Learning path
 
@@ -240,12 +247,15 @@ Embeddings convert text chunks and user queries into vectors. Similar meanings s
 
 V1 should use local embeddings so full book content remains on the machine during indexing.
 
+The first runnable scaffold uses a deterministic local hashing embedding provider. This is a bootstrap provider: it keeps the RAG loop local and testable before the final ONNX sentence embedding runtime is validated on Windows ARM.
+
 ### Why we chose it
 
 - Local embeddings preserve privacy: full book text is not sent to an API during indexing.
 - Embedding models are smaller than LLMs and realistic on the user's hardware.
 - The user's 64 GB RAM is enough for local indexing experiments.
 - Keeping embeddings local still allows online GPT-4o for final answers using only retrieved snippets.
+- The bootstrap hashing provider makes upload, parsing, chunking, retrieval, citations, and UI debugging runnable without waiting on model-runtime setup.
 
 ### Alternatives considered
 
@@ -253,6 +263,7 @@ V1 should use local embeddings so full book content remains on the machine durin
 - **SentenceTransformers/PyTorch:** common and high quality, but Windows ARM/PyTorch compatibility may be rough.
 - **Transformers.js:** useful fallback through Node/ONNX; keeps embeddings local, but adds cross-runtime complexity.
 - **nomic-embed-text via local model server:** good if local runtime supports it, but depends on LM Studio/Ollama availability.
+- **Hashing embeddings:** deterministic and dependency-light, useful as a bootstrap/debug baseline, but much weaker semantically than a real embedding model.
 
 ### Bottlenecks and risks
 
@@ -260,6 +271,7 @@ V1 should use local embeddings so full book content remains on the machine durin
 - ONNX Runtime CPU should be tested before committing deeply.
 - Model choice affects retrieval quality more than many UI decisions.
 - Embedding all chunks in a large book can take noticeable time.
+- Hashing embeddings can miss semantic paraphrases. Treat them as scaffolding, not the final RAG quality target.
 
 ### Debugging notes
 
@@ -267,6 +279,7 @@ V1 should use local embeddings so full book content remains on the machine durin
 - Check that query and document embeddings use the same model.
 - Store embeddings with version metadata so indexes can be rebuilt when the model changes.
 - Build a tiny known-answer retrieval test before testing full books.
+- If retrieval works for exact terms but fails for paraphrases, suspect the bootstrap hashing provider first.
 
 ### Learning path
 
