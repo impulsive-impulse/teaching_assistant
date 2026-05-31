@@ -89,7 +89,7 @@ Important notebook observation:
 ## Hard Rules
 
 1. Keep this `PLAN.md` updated as the source of truth.
-2. Before starting a new work session, read this file first.
+2. Before starting a new work session, read this file and `TECH_DETAILS.md` first.
 3. Keep architecture decisions explicit in the Decision Log.
 4. Do not hardcode API keys, local paths with secrets, or provider credentials.
 5. Prefer small, reviewable backend modules over large opaque files.
@@ -98,6 +98,7 @@ Important notebook observation:
 8. Do not assume offline model performance until tested on this machine.
 9. Favor correctness and groundedness over flashy answers.
 10. For major changes, update the Next Steps and Running Log sections.
+11. Update `TECH_DETAILS.md` whenever a major library, model, tool, or architecture decision changes.
 
 ## Open Decisions
 
@@ -132,6 +133,7 @@ Important notebook observation:
 - 2026-05-31: Git author configured locally as `impulse <aman1122singh.as@gmail.com>`.
 - 2026-05-31: GitHub repository selected: `https://github.com/impulsive-impulse/teaching_assistant`.
 - 2026-05-31: Remote `origin` added and local branch renamed to `main`.
+- 2026-05-31: Added `TECH_DETAILS.md` as the engineer-facing syllabus for technical choices, alternatives, bottlenecks, debugging notes, and learning paths.
 
 ## Running Log
 
@@ -141,3 +143,4 @@ Important notebook observation:
 - 2026-05-31: Began GitHub setup. Need user confirmation for Git author identity and GitHub repo details before first commit/push.
 - 2026-05-31: User provided Git identity and GitHub repository URL for initial push.
 - 2026-05-31: Remote already had an initial `README.md`; merged it with local `PLAN.md` history before pushing.
+- 2026-05-31: Created the first technical syllabus draft covering the planned frontend, backend, RAG, provider, storage, observability, and testing decisions.
