@@ -64,6 +64,12 @@ Recommended build order:
 3. Add offline mode through LM Studio or another local OpenAI-compatible server after upload/index/query works.
 4. Explore Qualcomm/NPU-specific acceleration only after the main product loop is stable.
 
+First scaffold note:
+
+- The first runnable backend uses a clearly labeled local hashing embedding provider as a bootstrap path. This keeps upload, indexing, retrieval, citations, and UI debugging testable before validating the final ONNX sentence embedding runtime on Windows ARM.
+- PyMuPDF failed to install on the Windows ARM environment because no wheel was available and building MuPDF required Visual Studio build tools. The scaffold uses `pypdf` for now and keeps PyMuPDF/layout-aware parsing as a quality upgrade.
+- `uvicorn[standard]` also pulled native `httptools`, which required Microsoft C++ Build Tools. The scaffold uses plain `uvicorn` for Windows ARM installability.
+
 ## Notebook Reference
 
 Reference notebook:
@@ -89,7 +95,7 @@ Important notebook observation:
 ## Hard Rules
 
 1. Keep this `PLAN.md` updated as the source of truth.
-2. Before starting a new work session, read this file first.
+2. Before starting a new work session, read this file and `TECH_DETAILS.md` first.
 3. Keep architecture decisions explicit in the Decision Log.
 4. Do not hardcode API keys, local paths with secrets, or provider credentials.
 5. Prefer small, reviewable backend modules over large opaque files.
@@ -98,6 +104,7 @@ Important notebook observation:
 8. Do not assume offline model performance until tested on this machine.
 9. Favor correctness and groundedness over flashy answers.
 10. For major changes, update the Next Steps and Running Log sections.
+11. Update `TECH_DETAILS.md` whenever a major library, model, tool, or architecture decision changes.
 
 ## Open Decisions
 
@@ -113,14 +120,15 @@ Important notebook observation:
 
 ## Next Steps
 
-1. Inspect `X:\Plex` to understand frontend structure and style conventions.
-2. Decide repo structure for this app.
-3. Scaffold frontend and backend.
-4. Implement minimal PDF upload and storage.
-5. Implement PDF parse -> chunks -> embeddings -> vector index.
-6. Implement ask endpoint with retrieval and grounded answer generation.
-7. Add citations/page references in the UI.
-8. Add provider config for online/offline modes.
+1. Validate backend dependencies and API tests on Windows ARM.
+2. Validate frontend install/build.
+3. Revisit PDF parsing quality: PyMuPDF with build tools/x64 Python, or another layout-aware parser compatible with Windows ARM.
+4. Replace bootstrap hashing embeddings with the planned ONNX local sentence embedding provider or the predetermined Transformers.js fallback.
+5. Implement true SSE token streaming from the provider path instead of streaming after full response assembly.
+6. Add trace-file persistence for answer/debug records.
+7. Add stronger backend tests for parser, storage, retrieval, and API flows.
+8. Add citations/page references refinement in the UI.
+9. Add provider config for LM Studio-compatible offline mode.
 
 ## Decision Log
 
@@ -132,6 +140,12 @@ Important notebook observation:
 - 2026-05-31: Git author configured locally as `impulse <aman1122singh.as@gmail.com>`.
 - 2026-05-31: GitHub repository selected: `https://github.com/impulsive-impulse/teaching_assistant`.
 - 2026-05-31: Remote `origin` added and local branch renamed to `main`.
+- 2026-05-31: Added `TECH_DETAILS.md` as the engineer-facing syllabus for technical choices, alternatives, bottlenecks, debugging notes, and learning paths.
+- 2026-05-31: Began implementation on branch `codex/app-scaffold` with FastAPI and Vite React TypeScript scaffold.
+- 2026-05-31: Added a bootstrap local hashing embedding provider to make the first scaffold runnable before ONNX embedding compatibility is validated.
+- 2026-05-31: PyMuPDF install failed on Windows ARM due to source build/toolchain requirements; scaffold parser switched to pure-Python `pypdf` while keeping PyMuPDF as a planned quality upgrade.
+- 2026-05-31: Replaced `uvicorn[standard]` with plain `uvicorn` after `httptools` required C++ build tools on Windows ARM.
+- 2026-05-31: Began code-quality pass to modularize the frontend and add explanatory comments/docstrings across API and RAG service boundaries.
 
 ## Running Log
 
@@ -141,3 +155,7 @@ Important notebook observation:
 - 2026-05-31: Began GitHub setup. Need user confirmation for Git author identity and GitHub repo details before first commit/push.
 - 2026-05-31: User provided Git identity and GitHub repository URL for initial push.
 - 2026-05-31: Remote already had an initial `README.md`; merged it with local `PLAN.md` history before pushing.
+- 2026-05-31: Created the first technical syllabus draft covering the planned frontend, backend, RAG, provider, storage, observability, and testing decisions.
+- 2026-05-31: Created initial app scaffold: `apps/api`, `apps/web`, root env/gitignore, and architecture/runbook docs.
+- 2026-05-31: Backend dependency validation exposed PyMuPDF Windows ARM packaging friction; documented and replaced scaffold dependency with `pypdf`.
+- 2026-05-31: Split the initial monolithic React app into focused hooks and pane components, and documented backend services for reviewability.
